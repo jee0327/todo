@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TODO</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #1a1a24;
+      --surface2: #22222f;
+      --border: #2e2e42;
+      --accent: #7c6af7;
+      --accent-hover: #9585fa;
+      --accent-dim: rgba(124,106,247,.15);
+      --text: #e8e8f0;
+      --text-muted: #6b6b8a;
+      --danger: #f76a6a;
+      --done: #4caf7d;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0,0,0,.4);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 16px 80px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    header h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #a99ff8, #7c6af7 50%, #5c8ef7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    header p { color: var(--text-muted); margin-top: 6px; font-size: .9rem; }
+
+    /* ── Main card ── */
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* ── Input row ── */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      padding: 20px 20px 0;
+    }
+    .input-row input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 1rem;
+      padding: 12px 16px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .input-row input::placeholder { color: var(--text-muted); }
+    .input-row input:focus { border-color: var(--accent); }
+    .btn-add {
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      color: #fff;
+      cursor: pointer;
+      font-size: 1.4rem;
+      line-height: 1;
+      padding: 0 18px;
+      transition: background .2s, transform .1s;
+    }
+    .btn-add:hover { background: var(--accent-hover); }
+    .btn-add:active { transform: scale(.95); }
+
+    /* ── Filter & stats bar ── */
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      font-size: .82rem;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      margin-top: 16px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filters { display: flex; gap: 4px; }
+    .filters button {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: .82rem;
+      padding: 4px 12px;
+      transition: all .15s;
+    }
+    .filters button:hover { color: var(--text); }
+    .filters button.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn-clear {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: .82rem;
+      padding: 4px 8px;
+      border-radius: 8px;
+      transition: color .15s;
+    }
+    .btn-clear:hover { color: var(--danger); }
+
+    /* ── Todo list ── */
+    #list {
+      list-style: none;
+      padding: 8px 0;
+      min-height: 60px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      transition: background .15s;
+      position: relative;
+      animation: slide-in .2s ease;
+    }
+    .todo-item:last-child { border-bottom: none; }
+    .todo-item:hover { background: var(--surface2); }
+    .todo-item.done .todo-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+    .todo-item.removing {
+      animation: slide-out .2s ease forwards;
+    }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slide-out {
+      from { opacity: 1; transform: translateX(0); }
+      to   { opacity: 0; transform: translateX(40px); }
+    }
+
+    /* Checkbox */
+    .check {
+      width: 22px; height: 22px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .2s;
+    }
+    .check:hover { border-color: var(--accent); }
+    .todo-item.done .check {
+      background: var(--done);
+      border-color: var(--done);
+    }
+    .check svg { display: none; }
+    .todo-item.done .check svg { display: block; }
+
+    /* Text / edit */
+    .todo-text {
+      flex: 1;
+      font-size: .97rem;
+      word-break: break-word;
+      cursor: default;
+    }
+    .todo-text[contenteditable="true"] {
+      outline: none;
+      cursor: text;
+      background: var(--surface2);
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+
+    /* Priority badge */
+    .badge {
+      font-size: .68rem;
+      padding: 2px 7px;
+      border-radius: 20px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .badge.high   { background: rgba(247,106,106,.15); color: var(--danger); }
+    .badge.medium { background: rgba(247,180,70,.15);  color: #f7b446; }
+    .badge.low    { background: rgba(76,175,125,.15);  color: var(--done); }
+
+    /* Action buttons */
+    .actions {
+      display: flex;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity .15s;
+    }
+    .todo-item:hover .actions { opacity: 1; }
+    .actions button {
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: .85rem;
+      padding: 4px 6px;
+      line-height: 1;
+      transition: color .15s, background .15s;
+    }
+    .actions button:hover { background: var(--surface); }
+    .actions .btn-edit:hover  { color: var(--accent); }
+    .actions .btn-delete:hover { color: var(--danger); }
+
+    /* ── Add-form extras (priority + due) ── */
+    .extras {
+      display: flex;
+      gap: 8px;
+      padding: 10px 20px 0;
+      flex-wrap: wrap;
+    }
+    .extras select, .extras input[type="date"] {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      font-size: .82rem;
+      padding: 6px 10px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color .2s;
+    }
+    .extras select:focus, .extras input[type="date"]:focus { border-color: var(--accent); }
+    .extras select option { background: var(--surface2); }
+
+    /* ── Due date on item ── */
+    .due {
+      font-size: .72rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .due.overdue { color: var(--danger); }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-size: .9rem;
+    }
+    .empty span { font-size: 2rem; display: block; margin-bottom: 8px; }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      padding: 0 20px 16px;
+    }
+    .progress-bar-bg {
+      height: 4px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--done));
+      border-radius: 4px;
+      transition: width .4s ease;
+      width: 0%;
+    }
+
+    /* ── Scrollable list ── */
+    .list-wrap {
+      max-height: 420px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    /* ── Dark scrollbar ── */
+    .list-wrap::-webkit-scrollbar { width: 6px; }
+    .list-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>✦ TODO</h1>
+  <p id="greeting">오늘도 할 일을 정복해 봅시다!</p>
+</header>
+
+<div class="card">
+  <!-- Input -->
+  <div class="input-row">
+    <input id="new-todo" type="text" placeholder="새 할 일을 입력하세요…" maxlength="200" />
+    <button class="btn-add" id="btn-add" title="추가 (Enter)">+</button>
+  </div>
+
+  <!-- Priority + Due date -->
+  <div class="extras">
+    <select id="priority">
+      <option value="none">우선순위 없음</option>
+      <option value="high">🔴 높음</option>
+      <option value="medium">🟡 보통</option>
+      <option value="low">🟢 낮음</option>
+    </select>
+    <input id="due-date" type="date" title="마감일" />
+  </div>
+
+  <!-- Filter bar -->
+  <div class="bar">
+    <span id="count-label">0개 항목</span>
+    <div class="filters">
+      <button class="active" data-filter="all">전체</button>
+      <button data-filter="active">진행 중</button>
+      <button data-filter="done">완료</button>
+    </div>
+    <button class="btn-clear" id="btn-clear">완료 항목 삭제</button>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress-wrap">
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- List -->
+  <div class="list-wrap">
+    <ul id="list"></ul>
+  </div>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────
+  let todos = JSON.parse(localStorage.getItem('todos') || '[]');
+  let filter = 'all';
+
+  const $ = id => document.getElementById(id);
+
+  // ── Greeting ──────────────────────────────────────────
+  const greetings = ['오늘도 할 일을 정복해 봅시다!', '집중하면 다 해낼 수 있어요!', '작은 한 걸음이 큰 변화를 만듭니다.', '오늘 완료한 일이 내일의 자신감이 됩니다.'];
+  $('greeting').textContent = greetings[Math.floor(Math.random() * greetings.length)];
+
+  // ── Persistence ────────────────────────────────────────
+  function save() { localStorage.setItem('todos', JSON.stringify(todos)); }
+
+  // ── Render ─────────────────────────────────────────────
+  function render() {
+    const list = $('list');
+    const visible = todos.filter(t =>
+      filter === 'all'    ? true :
+      filter === 'active' ? !t.done :
+                             t.done
+    );
+
+    if (visible.length === 0) {
+      list.innerHTML = `<li class="empty"><span>${filter === 'done' ? '🎉' : '📋'}</span>${filter === 'done' ? '완료된 항목이 없습니다.' : '할 일을 추가해 보세요!'}</li>`;
+    } else {
+      list.innerHTML = '';
+      visible.forEach(todo => list.appendChild(createItem(todo)));
+    }
+
+    // Stats
+    const active = todos.filter(t => !t.done).length;
+    const total  = todos.length;
+    const done   = total - active;
+    $('count-label').textContent = `${active}개 남음`;
+    const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+    $('progress-fill').style.width = pct + '%';
+  }
+
+  // ── Create item DOM ────────────────────────────────────
+  function createItem(todo) {
+    const li = document.createElement('li');
+    li.className = 'todo-item' + (todo.done ? ' done' : '');
+    li.dataset.id = todo.id;
+
+    // Check
+    const check = document.createElement('div');
+    check.className = 'check';
+    check.title = todo.done ? '완료 취소' : '완료';
+    check.innerHTML = `<svg width="12" height="10" viewBox="0 0 12 10" fill="none">
+      <polyline points="1.5,5 4.5,8.5 10.5,1.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+    check.addEventListener('click', () => toggleDone(todo.id));
+
+    // Text
+    const span = document.createElement('span');
+    span.className = 'todo-text';
+    span.textContent = todo.text;
+    span.addEventListener('dblclick', () => startEdit(todo.id, span));
+
+    // Priority badge
+    let badge = null;
+    if (todo.priority && todo.priority !== 'none') {
+      badge = document.createElement('span');
+      badge.className = `badge ${todo.priority}`;
+      badge.textContent = todo.priority === 'high' ? '높음' : todo.priority === 'medium' ? '보통' : '낮음';
+    }
+
+    // Due date
+    let dueEl = null;
+    if (todo.due) {
+      dueEl = document.createElement('span');
+      const today = new Date(); today.setHours(0,0,0,0);
+      const dueDate = new Date(todo.due + 'T00:00:00');
+      dueEl.className = 'due' + (!todo.done && dueDate < today ? ' overdue' : '');
+      dueEl.textContent = formatDate(dueDate);
+    }
+
+    // Actions
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+
+    const btnEdit = document.createElement('button');
+    btnEdit.className = 'btn-edit';
+    btnEdit.title = '편집 (더블클릭)';
+    btnEdit.textContent = '✎';
+    btnEdit.addEventListener('click', () => startEdit(todo.id, span));
+
+    const btnDel = document.createElement('button');
+    btnDel.className = 'btn-delete';
+    btnDel.title = '삭제';
+    btnDel.textContent = '✕';
+    btnDel.addEventListener('click', () => removeTodo(todo.id, li));
+
+    actions.append(btnEdit, btnDel);
+
+    li.append(check, span);
+    if (badge)  li.append(badge);
+    if (dueEl)  li.append(dueEl);
+    li.append(actions);
+    return li;
+  }
+
+  // ── Helpers ────────────────────────────────────────────
+  function formatDate(d) {
+    return `${d.getMonth()+1}/${d.getDate()}`;
+  }
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+  // ── Actions ────────────────────────────────────────────
+  function addTodo() {
+    const text = $('new-todo').value.trim();
+    if (!text) return;
+    todos.unshift({
+      id: uid(),
+      text,
+      done: false,
+      priority: $('priority').value,
+      due: $('due-date').value || null,
+      created: Date.now()
+    });
+    $('new-todo').value = '';
+    $('priority').value = 'none';
+    $('due-date').value = '';
+    save(); render();
+  }
+
+  function toggleDone(id) {
+    const t = todos.find(t => t.id === id);
+    if (t) { t.done = !t.done; save(); render(); }
+  }
+
+  function removeTodo(id, li) {
+    li.classList.add('removing');
+    li.addEventListener('animationend', () => {
+      todos = todos.filter(t => t.id !== id);
+      save(); render();
+    }, { once: true });
+  }
+
+  function startEdit(id, span) {
+    const t = todos.find(t => t.id === id);
+    if (!t || t.done) return;
+    span.contentEditable = 'true';
+    span.focus();
+    // Place cursor at end
+    const range = document.createRange();
+    range.selectNodeContents(span);
+    range.collapse(false);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+
+    function commit() {
+      span.contentEditable = 'false';
+      const val = span.textContent.trim();
+      if (val) { t.text = val; save(); }
+      else { span.textContent = t.text; }
+    }
+    span.addEventListener('blur', commit, { once: true });
+    span.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); span.blur(); }
+      if (e.key === 'Escape') { span.textContent = t.text; span.blur(); }
+    });
+  }
+
+  // ── Filter buttons ────────────────────────────────────
+  document.querySelectorAll('.filters button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelector('.filters button.active').classList.remove('active');
+      btn.classList.add('active');
+      filter = btn.dataset.filter;
+      render();
+    });
+  });
+
+  // ── Clear completed ───────────────────────────────────
+  $('btn-clear').addEventListener('click', () => {
+    todos = todos.filter(t => !t.done);
+    save(); render();
+  });
+
+  // ── Event listeners ───────────────────────────────────
+  $('btn-add').addEventListener('click', addTodo);
+  $('new-todo').addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
+
+  // ── Initial render ────────────────────────────────────
+  render();
+</script>
+</body>
+</html>
